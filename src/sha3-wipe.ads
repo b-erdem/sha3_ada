@@ -5,11 +5,9 @@
 --  Keccak state until the calling procedure zeroes them. The Wipe
 --  helpers here let callers do that explicitly.
 --
---  The bodies are in a separate compilation unit and the spec carries
---  `Inline => False` so the compiler cannot see the body at the call
---  site and prove the writes dead. With -O2 and no whole-program LTO
---  this gives a robust zeroisation guarantee; if your build uses LTO,
---  pair with `-fno-builtin-memset` or call `explicit_bzero(3)`.
+--  GNAT's GCC noipa attribute keeps the clearing call opaque to
+--  interprocedural optimization, including when compiling with LTO.
+--  Inspect the emitted code for the actual deployment toolchain.
 
 package SHA3.Wipe is
 
@@ -22,10 +20,12 @@ package SHA3.Wipe is
           Post => (for all I in 0 .. 24 => S.State (I) = 0)
                   and then S.Byte_Pos = 0
                   and then not S.Squeezing;
+   pragma Machine_Attribute (Wipe_Sponge_State, "noipa");
 
    procedure Wipe_Byte_Array (X : in out Byte_Array)
      with Inline => False,
           Always_Terminates => True,
           Post => (for all I in X'Range => X (I) = 0);
+   pragma Machine_Attribute (Wipe_Byte_Array, "noipa");
 
 end SHA3.Wipe;

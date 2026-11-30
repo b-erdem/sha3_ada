@@ -1,6 +1,6 @@
 name = "sha3"
 description = "SPARK-proved SHA-3/SHAKE (FIPS 202) hash functions"
-version = "1.0.0"
+version = "1.0.1"
 
 authors = ["Baris Erdem"]
 maintainers = ["Baris Erdem <brserdem@proton.me>"]

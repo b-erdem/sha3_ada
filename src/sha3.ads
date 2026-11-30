@@ -92,4 +92,11 @@ package SHA3 is
                   and then S.Rate = S.Rate'Old
                   and then S.Domain = S.Domain'Old;
 
+private
+   type Scratch_Lanes is array (Natural range <>) of U64;
+   procedure Clear_Lanes (Lanes : in out Scratch_Lanes)
+     with Always_Terminates,
+          Post => (for all I in Lanes'Range => Lanes (I) = 0);
+   pragma Machine_Attribute (Clear_Lanes, "noipa");
+
 end SHA3;

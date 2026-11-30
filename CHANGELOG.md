@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Wipe the sponge in all one-shot hashes and XOFs and clear Keccak round
+  scratch. The test runner now exits with an error when a check fails.
+
 ## [1.0.0] - 2026-05-06
 
 First stable release. The public API contract is now stable; future

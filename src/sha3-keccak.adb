@@ -44,9 +44,9 @@ package body SHA3.Keccak is
       17, 18, 19, 15, 16, 22, 23, 24, 20, 21];
 
    procedure Permute (A : in out State_Array) is
-      B : State_Array := [others => 0];
-      C : array (0 .. 4) of U64 := [others => 0];
-      D : array (0 .. 4) of U64 := [others => 0];
+      B : Scratch_Lanes (0 .. 24) := [others => 0];
+      C : Scratch_Lanes (0 .. 4) := [others => 0];
+      D : Scratch_Lanes (0 .. 4) := [others => 0];
    begin
       for Round in 0 .. 23 loop
          pragma Loop_Invariant
@@ -80,6 +80,9 @@ package body SHA3.Keccak is
 
          A (0) := A (0) xor RC (Round);
       end loop;
+      Clear_Lanes (B);
+      Clear_Lanes (C);
+      Clear_Lanes (D);
    end Permute;
 
 end SHA3.Keccak;

@@ -1,1 +1,1 @@
-vcs=159 unproved=0 level=2 provers=z3,cvc5 date=2026-05-31
+vcs=159 unproved=0 justified=0 assumes=0 spark_mode_off=0 level=2 provers=z3,cvc5,altergo date=2026-11-30

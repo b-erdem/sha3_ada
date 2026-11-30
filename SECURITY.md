@@ -45,8 +45,9 @@ The following are **not** protected against by this library:
 public API are public-data-dependent (depend on input *length*, not contents).
 Constant-time by structure.
 
-**Empirical verification** with the [ct_harness](../ct_harness) dudect-style
-harness on Apple Silicon (Rosetta x86_64, GNAT 14.x at -O2):
+The following historical timing and cache results predate the 1.0.1 erasure
+changes. The timing harness ran on Apple Silicon (Rosetta x86_64, GNAT 14.x
+at `-O2`). Repeat both measurements on the target build.
 
 | Test | Class A | Class B | Iterations | Welch t | Verdict |
 |---|---|---|---|---|---|

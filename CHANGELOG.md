@@ -5,10 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.0.1] (unreleased)
 
-- Wipe the sponge in all one-shot hashes and XOFs and clear Keccak round
-  scratch. The test runner now exits with an error when a check fails.
+- SHA3-256, SHA3-512, SHAKE128 and SHAKE256 clear their local sponge after
+  producing output. Keccak-f[1600] clears its three round scratch arrays.
+  Incremental callers can clear their own state with
+  `SHA3.Wipe.Wipe_Sponge_State` after the final squeeze.
+- The test executable reports failure through its exit status. The CAVP
+  runner checks vector lengths, rejects empty or incomplete input and
+  reads the fixed input lengths in NIST SHAKE variable-output files.
 
 ## [1.0.0] - 2026-05-06
 

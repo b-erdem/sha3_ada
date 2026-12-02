@@ -1,5 +1,6 @@
 with SHA3;
 with Interfaces;
+with Ada.Command_Line;
 with Ada.Text_IO; use Ada.Text_IO;
 
 procedure Test_SHA3 is
@@ -453,4 +454,7 @@ begin
    Put_Line ("=== Summary ===");
    Put_Line ("Pass:" & Pass_Count'Image & "  Fail:" & Fail_Count'Image);
 
+   if Fail_Count /= 0 then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
 end Test_SHA3;

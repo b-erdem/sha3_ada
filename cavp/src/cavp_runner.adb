@@ -47,6 +47,9 @@ procedure Cavp_Runner is
    function Hex_Decode (S : String) return Byte_Array is
       Result : Byte_Array (0 .. S'Length / 2 - 1);
    begin
+      if S'Length mod 2 /= 0 then
+         raise Data_Error with "incomplete hex byte";
+      end if;
       for I in Result'Range loop
          Result (I) := 16 * Hex_Char_Value (S (S'First + 2 * I))
                           + Hex_Char_Value (S (S'First + 2 * I + 1));
@@ -88,14 +91,12 @@ procedure Cavp_Runner is
    end Equals_Sign_Split;
 
    --  Run one vector against the chosen algorithm. Returns True on
-   --  match. Out_Len_Bits is used by SHAKE; ignored for fixed-length.
+   --  match. The reader checks declared lengths before calling.
    function Run_Vector
      (Algo         : String;
       Msg          : Byte_Array;
-      Expected     : Byte_Array;
-      Out_Len_Bits : Natural) return Boolean
+      Expected     : Byte_Array) return Boolean
    is
-      pragma Unreferenced (Out_Len_Bits);
       Sha3_Msg : SHA3.Byte_Array (Msg'Range);
       Got_32   : SHA3.Byte_Array_32;
       Got_64   : SHA3.Byte_Array_64;
@@ -136,13 +137,53 @@ procedure Cavp_Runner is
    end Run_Vector;
 
    procedure Process_File (Algo : String; Path : String) is
-      F           : File_Type;
-      Cur_Len     : Natural := 0;
-      Cur_Msg     : Unbounded_String := Null_Unbounded_String;
-      Cur_Out_Bits : Natural := 0;
-      Have_Len    : Boolean := False;
-      Have_Msg    : Boolean := False;
-      Pass, Fail  : Natural := 0;
+      F : File_Type;
+      --  A negative length means that this field has not been supplied.
+      Header_Input, Header_Output : Integer := -1;
+      Input_Bits, Output_Bits : Integer := -1;
+      Msg : Unbounded_String;
+      Have_Msg, Have_Count : Boolean := False;
+      Pass, Fail : Natural := 0;
+
+      function Pending return Boolean is
+        (Have_Msg or Have_Count or Input_Bits >= 0 or Output_Bits >= 0);
+
+      procedure Check_Record (Value : String) is
+         Bits : constant Integer := (if Input_Bits >= 0 then Input_Bits else Header_Input);
+         Out_Bits : constant Integer := (if Output_Bits >= 0 then Output_Bits else Header_Output);
+      begin
+         if not Have_Msg or else Bits < 0 or else Bits mod 8 /= 0 then
+            raise Data_Error with "missing message or invalid input length";
+         end if;
+         if Bits = 0 then
+            if Length (Msg) /= 0 and then To_String (Msg) /= "00" then
+               raise Data_Error with "invalid empty message";
+            end if;
+         elsif Length (Msg) /= Bits / 4 then
+            raise Data_Error with "message length disagrees with Len";
+         end if;
+         if ((Header_Input >= 0 or else Value'Length = 0) and then Out_Bits < 0)
+           or else (Out_Bits >= 0 and then (Out_Bits mod 8 /= 0 or else Value'Length /= Out_Bits / 4))
+         then
+            raise Data_Error with "invalid or missing output length";
+         end if;
+         declare
+            Message : constant Byte_Array :=
+              (if Bits = 0 then Byte_Array'(1 .. 0 => 0) else Hex_Decode (To_String (Msg)));
+            Expected : constant Byte_Array := Hex_Decode (Value);
+         begin
+            if Run_Vector (Algo, Message, Expected) then
+               Pass := Pass + 1;
+            else
+               Fail := Fail + 1;
+               Put_Line ("FAIL Len=" & Natural'Image (Bits) & " expected=" & Hex_Encode (Expected));
+            end if;
+         end;
+         Have_Msg := False;
+         Have_Count := False;
+         Input_Bits := -1;
+         Output_Bits := -1;
+      end Check_Record;
    begin
       Open (F, In_File, Path);
       while not End_Of_File (F) loop
@@ -161,61 +202,33 @@ procedure Cavp_Runner is
          begin
             if Line'Length = 0 or else Line (Line'First) = '#' then
                null;  --  skip blanks and comments
-            elsif Line'Length >= 1 and then Line (Line'First) = '[' then
-               --  Header line like "[L = 256]" — capture output bit length
-               --  for SHAKE variable-output runs.
-               declare
-                  L_Pos : constant Natural :=
-                    Ada.Strings.Fixed.Index (Line, "L = ");
-                  R_Pos : constant Natural :=
-                    Ada.Strings.Fixed.Index (Line, "]");
-               begin
-                  if L_Pos > 0 and R_Pos > L_Pos then
-                     Cur_Out_Bits := Natural'Value
-                       (Ada.Strings.Fixed.Trim
-                         (Line (L_Pos + 4 .. R_Pos - 1),
-                          Ada.Strings.Both));
-                  end if;
-               end;
+            elsif Line (Line'First) = '[' then
+               if Pending or else Line (Line'Last) /= ']' then
+                  raise Data_Error with "invalid header or incomplete preceding vector";
+               end if;
+               Equals_Sign_Split (Line (Line'First + 1 .. Line'Last - 1), Key, Value);
+               if Key = "Input Length" then
+                  Header_Input := Natural'Value (To_String (Value));
+               elsif Key = "L" or else Key = "Outputlen" then
+                  Header_Output := Natural'Value (To_String (Value));
+               end if;
             else
                Equals_Sign_Split (Line, Key, Value);
-               if Length (Key) = 0 then null;
-               elsif To_String (Key) = "Len" then
-                  Cur_Len := Natural'Value (To_String (Value));
-                  Have_Len := True;
-               elsif To_String (Key) = "Msg" then
-                  Cur_Msg := Value;
+               if Key = "COUNT" and then not Pending then
+                  Have_Count := True;
+               elsif Key = "Len" and then Input_Bits < 0 and then not Have_Msg then
+                  Input_Bits := Natural'Value (To_String (Value));
+               elsif Key = "Msg" and then not Have_Msg then
+                  Msg := Value;
                   Have_Msg := True;
-               elsif To_String (Key) = "Outputlen" then
-                  Cur_Out_Bits := Natural'Value (To_String (Value));
-               elsif To_String (Key) = "MD"
-                     or else To_String (Key) = "Output"
+               elsif Key = "Outputlen" and then Output_Bits < 0 then
+                  Output_Bits := Natural'Value (To_String (Value));
+               elsif (Key = "MD" and then (Algo = "sha3_256" or else Algo = "sha3_512"))
+                 or else (Key = "Output" and then (Algo = "shake128" or else Algo = "shake256"))
                then
-                  if Have_Len and Have_Msg then
-                     declare
-                        --  Len is in bits; an empty Msg encodes as "00"
-                        --  per CAVP convention. Cap byte length at Len/8.
-                        Msg_Hex     : constant String := To_String (Cur_Msg);
-                        Msg_Bytes   : constant Byte_Array :=
-                          (if Cur_Len = 0 then Byte_Array'(1 .. 0 => 0)
-                           else Hex_Decode (Msg_Hex));
-                        Exp_Bytes   : constant Byte_Array :=
-                          Hex_Decode (To_String (Value));
-                        OK : constant Boolean :=
-                          Run_Vector (Algo, Msg_Bytes, Exp_Bytes, Cur_Out_Bits);
-                     begin
-                        if OK then
-                           Pass := Pass + 1;
-                        else
-                           Fail := Fail + 1;
-                           Put_Line
-                             ("FAIL Len=" & Natural'Image (Cur_Len)
-                              & " expected=" & Hex_Encode (Exp_Bytes));
-                        end if;
-                     end;
-                     Have_Len := False;
-                     Have_Msg := False;
-                  end if;
+                  Check_Record (To_String (Value));
+               else
+                  raise Data_Error with "unexpected or duplicate response field: " & To_String (Key);
                end if;
             end if;
          end;
@@ -223,6 +236,12 @@ procedure Cavp_Runner is
       Close (F);
       Put_Line (Path & ": pass=" & Natural'Image (Pass)
                 & " fail=" & Natural'Image (Fail));
+      if Pending then
+         raise Data_Error with "incomplete final vector";
+      end if;
+      if Pass + Fail = 0 then
+         raise Data_Error with "no test vectors read";
+      end if;
       if Fail > 0 then
          Ada.Command_Line.Set_Exit_Status (1);
       end if;

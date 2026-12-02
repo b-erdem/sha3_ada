@@ -23,7 +23,7 @@ derived from secret material.
 
 ### What SPARK proves (level 2)
 
-All 147 proof obligations are discharged, guaranteeing **absence of**:
+All 159 proof obligations are discharged, guaranteeing **absence of**:
 
 | Class | Coverage |
 |---|---|
@@ -45,8 +45,9 @@ The following are **not** protected against by this library:
 public API are public-data-dependent (depend on input *length*, not contents).
 Constant-time by structure.
 
-**Empirical verification** with the [ct_harness](../ct_harness) dudect-style
-harness on Apple Silicon (Rosetta x86_64, GNAT 14.x at -O2):
+The following historical timing and cache results predate the 1.0.1 erasure
+changes. The timing harness ran on Apple Silicon (Rosetta x86_64, GNAT 14.x
+at `-O2`). Repeat both measurements on the target build.
 
 | Test | Class A | Class B | Iterations | Welch t | Verdict |
 |---|---|---|---|---|---|
@@ -85,12 +86,17 @@ The library does not enforce protocol-level invariants:
 - Calling `Absorb` after `Squeeze` is rejected by precondition (would fail
   in proof at the call site or at runtime if assertions enabled), but it is
   the caller's responsibility to respect the absorb-then-squeeze ordering.
-- The library does not zeroise sponge state on destruction *automatically*,
-  but `SHA3.Wipe.Wipe_Sponge_State` and `SHA3.Wipe.Wipe_Byte_Array` are
-  available for callers who need post-use erasure. Both procedures live in
-  a separate compilation unit with `Inline => False`, so the optimizer
-  cannot prove the writes dead at -O2 without LTO. Builds using LTO must
-  pair with `-fno-builtin-memset` or call `explicit_bzero(3)`.
+- The four one-shot functions wipe their local sponge state after squeezing.
+  Keccak-f[1600] clears its 25-lane round buffer and both five-lane column
+  buffers after the last round. Incremental callers own the sponge and call
+  `SHA3.Wipe.Wipe_Sponge_State` after the last squeeze.
+- GNAT/GCC builds mark the clearing procedures `noipa`. On AArch64 Linux,
+  inspection of GNAT 15.2.0 code at `-O2` and of the linked `-O2 -flto`
+  test executable found all four sponge-clear calls, all three lane-clear
+  calls, and stores or a zero-fill in the clearing routines. The 35 SHA3
+  known-answer and incremental tests passed in both builds. Register
+  residues, compiler spills, crash dumps and other toolchains require
+  separate analysis.
 
 ### Runtime hardening
 
@@ -106,17 +112,19 @@ preconditions at runtime.
 
 ### Stack budget
 
-Per-function frame sizes (GNAT 15.2, x86_64 macOS, `-O2`):
+GNAT 15.2.0 on AArch64 Linux at `-O2` reports the following native frames.
 
-| Function | Frame | Notes |
-|---|---:|---|
-| Permute   | 384 | Keccak-f[1600] permutation, deepest leaf |
-| SHAKE128/256, SHA3_256/512 | 256 | one-shot APIs |
-| Squeeze   |  96 |                                        |
-| Absorb    |  48 |                                        |
+| Function | Bytes |
+|---|---:|
+| Keccak.Permute | 368 |
+| SHA3_256 / SHA3_512 | 256 |
+| SHAKE128 / SHAKE256 | 272 |
+| Squeeze | 144 |
+| Absorb | 64 |
 
-Worst-case call chain: any one-shot API → Permute ≈ **640 B**. Run
-`scripts/stack_summary.sh .` after `alr build` to regenerate the table.
+One SHAKE → Squeeze → Permute chain accounts for 784 bytes across those
+three frames. Size the task stack using the linked runtime, caller frames
+and interrupt policy on the deployment target.
 
 ## Known limitations
 

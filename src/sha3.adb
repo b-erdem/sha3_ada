@@ -1,8 +1,14 @@
 with SHA3.Keccak;
+with SHA3.Wipe;
 
 package body SHA3 is
 
    pragma SPARK_Mode;
+
+   procedure Clear_Lanes (Lanes : in out Scratch_Lanes) is
+   begin
+      Lanes := [others => 0];
+   end Clear_Lanes;
 
    procedure XOR_Byte_Into_State
      (S   : in out State_Array;
@@ -169,7 +175,7 @@ package body SHA3 is
       Init (S, SHA3_256_Rate, SHA3_Domain);
       Absorb (S, Data);
       Squeeze (S, Result);
-      pragma Assert (S.Squeezing);
+      Wipe.Wipe_Sponge_State (S);
    end SHA3_256;
 
    procedure SHA3_512 (Data : Byte_Array; Result : out Byte_Array_64) is
@@ -178,7 +184,7 @@ package body SHA3 is
       Init (S, SHA3_512_Rate, SHA3_Domain);
       Absorb (S, Data);
       Squeeze (S, Result);
-      pragma Assert (S.Squeezing);
+      Wipe.Wipe_Sponge_State (S);
    end SHA3_512;
 
    procedure SHAKE128 (Data : Byte_Array; Result : out Byte_Array) is
@@ -187,7 +193,7 @@ package body SHA3 is
       Init (S, SHAKE128_Rate, SHAKE_Domain);
       Absorb (S, Data);
       Squeeze (S, Result);
-      pragma Assert (S.Squeezing);
+      Wipe.Wipe_Sponge_State (S);
    end SHAKE128;
 
    procedure SHAKE256 (Data : Byte_Array; Result : out Byte_Array) is
@@ -196,7 +202,7 @@ package body SHA3 is
       Init (S, SHAKE256_Rate, SHAKE_Domain);
       Absorb (S, Data);
       Squeeze (S, Result);
-      pragma Assert (S.Squeezing);
+      Wipe.Wipe_Sponge_State (S);
    end SHAKE256;
 
 end SHA3;

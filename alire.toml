@@ -1,6 +1,6 @@
 name = "sha3"
 description = "SPARK-proved SHA-3/SHAKE (FIPS 202) hash functions"
-version = "1.0.0"
+version = "1.0.1"
 
 authors = ["Baris Erdem"]
 maintainers = ["Baris Erdem <brserdem@proton.me>"]
@@ -16,9 +16,10 @@ and sponge construction are formally verified at SPARK level 2: 159/159 proof
 obligations discharged, zero pragma Assume, zero unproved VCs, termination
 verified via Always_Terminates aspects on every public subprogram.
 
-No heap allocation, pragma Pure, suitable for embedded and safety-critical
-systems. Incremental API (Init/Absorb/Squeeze) and one-shot convenience
-functions. Tested against NIST Known Answer Test vectors.
+The library uses stack storage and exposes incremental and one-shot APIs.
+One-shot calls clear their sponge and Keccak clears its round scratch.
+Embedded integrations must assess stack use, generated code and timing
+for their compiler and target. Tested against known-answer vectors.
 
 Constant-time execution and FIPS 140-3 validation are out of scope for this
 release. See SECURITY.md for the full threat model.

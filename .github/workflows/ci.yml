@@ -50,7 +50,7 @@ jobs:
           grep -q '^gnatprove' alire.toml || alr -n with gnatprove^15.1.0
 
       - name: Run gnatprove
-        run: alr -n exec -- gnatprove -P sha3_ada.gpr --level=2 --report=fail
+        run: alr -n exec -- gnatprove -P sha3_ada.gpr --level=2 --report=fail --checks-as-errors=on
 
   cavp:
     name: NIST CAVP cross-validation
@@ -71,6 +71,7 @@ jobs:
         working-directory: cavp
         run: |
           set -e
+          python3 test_runner.py
           ./bin/cavp_runner sha3_256 vectors/SHA3_256ShortMsg.rsp
           ./bin/cavp_runner sha3_512 vectors/SHA3_512ShortMsg.rsp
           ./bin/cavp_runner shake128 vectors/SHAKE128_ShortMsg.rsp

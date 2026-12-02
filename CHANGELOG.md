@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-02
+
+- SHA3-256, SHA3-512, SHAKE128 and SHAKE256 clear their local sponge after
+  producing output. Keccak-f[1600] clears its three round scratch arrays.
+  Incremental callers can clear their own state with
+  `SHA3.Wipe.Wipe_Sponge_State` after the final squeeze.
+- The test executable reports failure through its exit status. The CAVP
+  runner checks vector lengths, rejects empty or incomplete input and
+  reads the fixed input lengths in NIST SHAKE variable-output files.
+
+For incremental use, select `SHA3_Domain` or `SHAKE_Domain` for the
+corresponding standard mode. A custom suffix with its high bit set can
+produce incorrect padding in the last byte of a rate block. A zero suffix
+has no delimiter bit.
+
 ## [1.0.0] - 2026-05-06
 
 First stable release. The public API contract is now stable; future

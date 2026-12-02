@@ -1,15 +1,15 @@
 # sha3_ada
 
-[![CI](https://github.com/b-erdem/sha3_ada/actions/workflows/ci.yml/badge.svg)](https://github.com/b-erdem/sha3_ada/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![SPARK: 159/159 proved](https://img.shields.io/badge/SPARK%20proof-159%2F159%20VCs-brightgreen.svg)](TOOL_QUALIFICATION.md)
+[![CI](https://github.com/b-erdem/sha3_ada/actions/workflows/ci.yml/badge.svg)](https://github.com/b-erdem/sha3_ada/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![SPARK: 159/159 proved](https://img.shields.io/badge/SPARK%20proof-159%2F159%20VCs-brightgreen.svg)](proof/gnatprove.out)
 
 A SHA-3 / SHAKE ([FIPS 202](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.202.pdf))
 implementation for Ada 2022, formally verified with
 [SPARK](https://www.adacore.com/about-spark).
 
-The Keccak-f[1600] permutation, sponge construction, and public API are
-**100% SPARK-proved at level 2** — mathematically guaranteed free of runtime
-errors (no buffer overflows, no range violations, no integer overflows, no
-uninitialized reads, no non-terminating loops).
+The level-2 SPARK proof covers the Ada contracts of the Keccak-f[1600]
+permutation, sponge and public API, including run-time safety for calls
+that meet their preconditions. Known-answer tests check digest and XOF
+outputs against published vectors.
 
 ## Key properties
 
@@ -29,24 +29,17 @@ uninitialized reads, no non-terminating loops).
 | Type safety (overflow, range, bounds) | ✅ Proved (SPARK level 2, 159/159 VCs) |
 | Termination | ✅ Proved (`Always_Terminates`) |
 | Functional correctness vs FIPS 202 | ✅ Tested against NIST KAT + bundled CAVP subset |
-| Constant-time execution | ✅ Empirically verified (`SHA3_256`, Welch *t* = -1.20, cache-CT byte-identical) |
+| Timing and cache behavior | Historical measurements appear in SECURITY.md. Evaluate the release binary on the deployment target. |
 | FIPS 140-3 validated | ❌ Not validated |
 
 ## Installation
 
 ```bash
-alr with sha3_ada
+alr with sha3~1.0.1
 ```
 
-Or pin to this repository:
-
-```toml
-[[depends-on]]
-sha3_ada = "~1.0"
-
-[[pins]]
-sha3_ada = { url = "https://github.com/b-erdem/sha3_ada" }
-```
+The Alire crate is named `sha3`. Its project file is `sha3_ada.gpr`
+and the Ada package is `SHA3`.
 
 ## Quick start
 
@@ -89,10 +82,10 @@ cd tests && alr build && ./bin/test_sha3
 ## Formal verification
 
 ```bash
-alr exec -- gnatprove -P sha3_ada.gpr -j0 --level=1
+alr exec -- gnatprove -P sha3_ada.gpr -j0 --level=2
 ```
 
-Expected: 159/159 checks proved, 0 unproved, ≤1 second per check.
+The archived level-2 run discharged all 159 checks.
 
 ## License
 

@@ -9,7 +9,7 @@ Data Dependencies                 .           .                                 
 Flow Dependencies                 .           .                                   .           .          .
 Initialization                   11          11                                   .           .          .
 Non-Aliasing                      .           .                                   .           .          .
-Run-time Checks                  65           .    65 (CVC5 4%, Trivial 1%, Z3 95%)           .          .
+Run-time Checks                  65           .    65 (CVC5 1%, Trivial 1%, Z3 98%)           .          .
 Assertions                       49           .                             49 (Z3)           .          .
 Functional Contracts             20           .                20 (CVC5 1%, Z3 99%)           .          .
 LSP Verification                  .           .                                   .           .          .
@@ -19,14 +19,14 @@ Concurrency                       .           .                                 
 Total                           159    23 (14%)                           136 (86%)           .          .
 
 
-max steps used for successful proof: 6273
+max steps used for successful proof: 9323
 
 ============================
 Most difficult proved checks
 ============================
 
-sha3-keccak.adb:77:41: index check proved in max 1 seconds
 sha3-keccak.adb:78:40: index check proved in max 1 seconds
+sha3-keccak.adb:77:41: index check proved in max 1 seconds
 
 ========================
 Detailed analysis report

@@ -116,6 +116,19 @@ procedure Test_SHA3 is
              To_Hex (Output), Expected);
    end Check_SHAKE256_Pattern;
 
+   --  Independent outputs from XKCP CompactFIPS202.Keccak with
+   --  rate 1088, capacity 512, delimited suffix 0x80 and 32 output bytes.
+   procedure Check_Custom_Suffix (Len : Natural; Expected : String) is
+      S      : SHA3.Sponge_State;
+      Digest : SHA3.Byte_Array_32;
+   begin
+      SHA3.Init (S, SHA3.SHA3_256_Rate, 16#80#);
+      SHA3.Absorb (S, Make_Input (Len));
+      SHA3.Squeeze (S, Digest);
+      Check ("Custom suffix 0x80, input length" & Len'Image,
+             To_Hex (Digest), Expected);
+   end Check_Custom_Suffix;
+
    procedure Check_SHA3_256_Incremental (Len : Natural) is
       Input : constant SHA3.Byte_Array := Make_Input (Len);
       One_Shot : SHA3.Byte_Array_32;
@@ -442,6 +455,16 @@ begin
                 & "f9e676bbe8275ba47c2ff92d7704689"
                 & "44b9933c96435488224af296b8b542f"
                 & "9fd3dc0f9f8f23a3e654af44e");
+
+   Check_Custom_Suffix
+     (134, "80384ba951da4c4db22393dda542eca1"
+           & "80608d26e8979377f6a46d0f544fc20b");
+   Check_Custom_Suffix
+     (135, "971ecbf070e0eb595022d344ac385715"
+           & "1e4ee7d49a8a55dff72cd53e5f29b4e5");
+   Check_Custom_Suffix
+     (136, "662275b4ddea4a9c55e03f8136feb2eb"
+           & "9a043326807e9a63adbeb0da02fc3afb");
 
    Check_SHA3_256_Incremental (0);
    Check_SHA3_256_Incremental (136);

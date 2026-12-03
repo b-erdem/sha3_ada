@@ -131,6 +131,11 @@ package body SHA3 is
          pragma Assert (S.Byte_Pos < State_Bytes);
          pragma Assert (S.Rate - 1 < State_Bytes);
          XOR_Byte_Into_State (S.State, S.Byte_Pos, S.Domain);
+         --  A delimiter in the last bit fills this block. The final bit
+         --  of pad10*1 then belongs to the next block.
+         if S.Domain >= 16#80# and then S.Byte_Pos = S.Rate - 1 then
+            Keccak.Permute (S.State);
+         end if;
          XOR_Byte_Into_State (S.State, S.Rate - 1, 16#80#);
          Keccak.Permute (S.State);
          S.Byte_Pos  := 0;

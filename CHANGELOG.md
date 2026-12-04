@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Fixed incremental sponge padding when a custom delimited suffix uses the
+  last bit of a rate block. Added reference vectors around that boundary.
+
 ## [1.0.1] - 2026-12-02
 
 - SHA3-256, SHA3-512, SHAKE128 and SHAKE256 clear their local sponge after

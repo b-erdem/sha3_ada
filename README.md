@@ -35,7 +35,7 @@ outputs against published vectors.
 ## Installation
 
 ```bash
-alr with sha3~1.0.1
+alr with sha3~1.0.2
 ```
 
 The Alire crate is named `sha3`. Its project file is `sha3_ada.gpr`
